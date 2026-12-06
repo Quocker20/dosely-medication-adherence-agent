@@ -1,12 +1,13 @@
 dosely.duckdns.org {
 	# SEC-12: security headers on every response.
-	# Content-Security-Policy is deliberately NOT set yet: the portal SPA has to
-	# be audited first (inline styles/scripts, WebSocket origin) or it breaks.
+	# CSP ships Report-Only (B12): enforcing waits for a check of the built web
+	# app (inline styles/scripts, WebSocket origin). Do not add an enforcing one.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
 		-Server
 	}
 

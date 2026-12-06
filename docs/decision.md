@@ -94,3 +94,4 @@ Each lane: a test agent writes failing tests first, then an impl agent; lanes ru
 - B12: SEC-12: add CSP as `Content-Security-Policy-Report-Only` only; enforcing waits for a check of the built web app.
 - B13: O-04 per-patient timezone cron stays deferred (Vietnam-only users; duplicate-send risk).
 - B14: Client-only items (ADH-23, ADH-24, ADH-25, render side of ADH-04) are out of scope for this backend pass.
+- L3-D01: the admin router was no longer included in `v1_router` (dropped in 20e5ed6), so all `/admin/*` routes returned 404; it is mounted again so `unlock-login` is reachable. Unlock clears `loginfail/loginlock/loginlevel` keyed by the target user phone and fails loudly (not fail-open) on a Redis error; audit action `UNLOCK_LOGIN`.

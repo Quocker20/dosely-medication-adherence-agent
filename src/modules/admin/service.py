@@ -14,6 +14,7 @@ from src.common.exceptions import (
 )
 from src.common.pagination import page_count
 from src.common.schemas import PageResponse
+from src.core import login_lockout
 from src.core.security import hash_password_async, validate_phone_number
 from src.modules.admin.repository import AuditLogRepository, DoctorRepository
 from src.modules.admin.schemas import (
@@ -325,6 +326,33 @@ class AdminService:
             )
 
         return MessageResponse(message="Doctor deactivated successfully")
+
+    async def unlock_login(
+        self,
+        user_id: uuid.UUID,
+        actor_payload: dict,
+        ip_address: str | None = None,
+    ) -> MessageResponse:
+        """Clear a user's login lockout (SEC-03, B11)."""
+        actor_user_id = (
+            uuid.UUID(actor_payload["sub"]) if actor_payload.get("sub") else None
+        )
+
+        async with self._db.begin():
+            user = await self._auth_repo.get_user_by_id(user_id)
+            if user is None:
+                raise NotFoundException(message="User not found")
+
+            await login_lockout.clear_lockout(user.phone)
+            await self._audit_repo.create_audit_log(
+                action="UNLOCK_LOGIN",
+                entity_type="USER",
+                actor_user_id=actor_user_id,
+                entity_id=user_id,
+                ip_address=ip_address,
+            )
+
+        return MessageResponse(message="Login unlocked successfully")
 
     async def list_audit_logs(
         self,

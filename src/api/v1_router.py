@@ -11,6 +11,7 @@ from src.modules.adherence_review.router import (
     adherence_reviews_router,
     admin_adherence_reviews_router,
 )
+from src.modules.admin.router import router as admin_router
 from src.modules.agents.router import agent_runs_router, chat_router, schedules_router
 from src.modules.app_update.router import router as app_update_router
 from src.modules.auth.router import router as auth_router
@@ -24,6 +25,7 @@ from src.modules.prescriptions.router import router as prescriptions_router
 v1_router = APIRouter()
 
 v1_router.include_router(auth_router)
+v1_router.include_router(admin_router)
 v1_router.include_router(app_update_router)
 v1_router.include_router(caregivers_router)
 v1_router.include_router(patients_router)
