@@ -137,6 +137,24 @@ class AdherenceLogRepository:
             )
         return dose
 
+    async def apply_late_taken_cas(
+        self, dose_id: uuid.UUID, patient_id: uuid.UUID, window: timedelta
+    ) -> ScheduledDose | None:
+        """B02/ADH-02: CAS a MISSED dose to TAKEN if its scheduled time is
+        within `window` before now. None when not MISSED / out of window."""
+        stmt = (
+            update(ScheduledDose)
+            .where(
+                ScheduledDose.id == dose_id,
+                ScheduledDose.patient_id == patient_id,
+                ScheduledDose.status == "MISSED",
+                ScheduledDose.current_scheduled_at >= func.now() - window,
+            )
+            .values(status="TAKEN", taken_at=func.now())
+            .returning(ScheduledDose)
+        )
+        return (await self._db.execute(stmt)).scalar_one_or_none()
+
     async def get_dose_scoped(
         self, dose_id: uuid.UUID, patient_id: uuid.UUID
     ) -> ScheduledDose | None:

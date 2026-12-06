@@ -94,3 +94,5 @@ Each lane: a test agent writes failing tests first, then an impl agent; lanes ru
 - B12: SEC-12: add CSP as `Content-Security-Policy-Report-Only` only; enforcing waits for a check of the built web app.
 - B13: O-04 per-patient timezone cron stays deferred (Vietnam-only users; duplicate-send risk).
 - B14: Client-only items (ADH-23, ADH-24, ADH-25, render side of ADH-04) are out of scope for this backend pass.
+- L1-D01: late TAKEN on MISSED is a separate CAS (`apply_late_taken_cas`, config `LATE_TAKEN_WINDOW_HOURS`, default 6); `taken_late: true` is stored in the log payload (no migration); batch actions keep rejecting MISSED doses.
+- L1-D02: range validation (inverted, over 366 days inclusive) lives in the service as ValidationException for both summary and logs; summary cache TTL now needs the patient timezone, so it is read before the cache lookup (one small query per request).

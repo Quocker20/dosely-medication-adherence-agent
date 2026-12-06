@@ -661,6 +661,8 @@ class SchedulingService:
         # New/replaced doses change the denominator behind the cached
         # dashboard adherence_rate for this patient.
         await invalidate_prefix("dash:patients")
+        # Same reason for the per-actor adherence summary cache (ADH-08).
+        await invalidate_prefix("adh:summary")
 
     @staticmethod
     def _terminal_audit(draft_state: dict | None, empty_hash: str, terminal_source: str) -> dict:
