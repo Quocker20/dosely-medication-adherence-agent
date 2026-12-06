@@ -61,3 +61,36 @@ Rule: change user-visible behavior only when needed for correctness or safety. E
 - F-D06: Added CRITICAL keywords: không thở được, không thể thở, thở không nổi, ngưng thở, bất tỉnh, đột quỵ. Keywords that contain "không" still match (negation only looks before the keyword's first token). No bare "quá liều" keyword (questions like "uống vậy có quá liều không" would false-alarm); left to the LLM layer.
 - F-D07: Chatbot tests cannot reach the network: `tests/test_chatbot/conftest.py` autouse fixture blocks non-loopback socket connects (guarded by test_network_guard.py). LLM-dependent tests patch their LLMs explicitly (scope LLM in safety specs, reviewer in graph tests); concurrency test asserts start/end event overlap, not wall-clock.
 - F-D08: Alert notice says "bác sĩ của bạn" although alerts go to the shared doctor dashboard (SEC-01, intentional); accurate enough, no change.
+
+# Backend completion (ADH, deferred items) and chatbot re-review
+
+Started 2026-12-06 on branch `claude/backend-completion` (from main 0ffd1f3). Source of issues: audit docx section 4 (ADH-01..27), triaged against current code; nothing in ADH had been implemented.
+Same rules as above: tests first, minimal user-visible change, every decision one line here.
+
+## Roadmap
+
+| Lane | Items | Files (disjoint) |
+|---|---|---|
+| L1 adherence | ADH-02, ADH-06, ADH-07, ADH-08, ADH-27 | src/modules/adherence/*, src/modules/agents/repository.py (scan/CAS only), src/modules/agents/scheduling_service.py (one invalidate line) |
+| L2 adherence review | ADH-10, ADH-11, ADH-12, ADH-13, ADH-14, ADH-15, ADH-16, ADH-17, ADH-18; docs for ADH-03, ADH-21, ADH-22 | src/modules/adherence_review/*, docs/graded-adherence-*.md |
+| L3 auth + infra | SEC-03 admin unlock endpoint, SEC-12 CSP Report-Only | src/modules/auth/*, src/modules/admin/*, src/core/login_lockout.py, Caddyfile |
+| L4 chatbot | fixes from the chatbot re-review | src/chatbot/* |
+
+Each lane: a test agent writes failing tests first, then an impl agent; lanes run in parallel in isolated worktrees, each with its own test database (`dosely_<lane>_test`) and Redis DB index so DB test runs do not collide. A verify agent checks cross-lane and backend conflicts before merge.
+
+## Decisions
+
+- B01: ADH-01 graded scoring (late intake weighted lower) is NOT done: it changes every displayed rate and needs a product rule. Late intake keeps counting as taken.
+- B02: ADH-02 is fixed: a dose flipped to MISSED by the scan can still be logged TAKEN within a late window (config, default 6 h after the scheduled time); it is stored with `taken_late` in the log payload and counts as taken. Today this returns 409, so the fix only removes an error.
+- B03: ADH-03 (three window definitions) is documented, not unified; Vietnam-only deployment makes the gap a few hours.
+- B04: ADH-04 (rate 0 when there are no doses) is not changed on the backend: making the rate nullable breaks the API contract for web and Android. Client work.
+- B05: ADH-05 PRN, ADH-20 doctor review workflow, ADH-26 missed doses in Android history: new features needing UI; out of this backend pass.
+- B06: ADH-09 global summary invalidation is accepted (O(1) version bump since P-07).
+- B07: ADH-10: a critical missed dose raises severity only if it happened in the last 3 days of the 7-day window; older critical misses no longer pin the patient at MILD for a week.
+- B08: ADH-15: `llm_reasoning` is returned as null to the PATIENT role. Only the doctor web page renders it, so no patient UI changes.
+- B09: ADH-19 (improving patient re-nagged on day 2) left as is: changing it means fewer reminders, a product call.
+- B10: ADH-21/ADH-22: fix the docs to match code (caregivers do not get review access; indicators list is what exists). No access widening.
+- B11: SEC-03: add ADMIN-only `POST /admin/users/{id}/unlock-login` that clears the lockout keys, with an audit log line. No PIN reset API (unchanged decision).
+- B12: SEC-12: add CSP as `Content-Security-Policy-Report-Only` only; enforcing waits for a check of the built web app.
+- B13: O-04 per-patient timezone cron stays deferred (Vietnam-only users; duplicate-send risk).
+- B14: Client-only items (ADH-23, ADH-24, ADH-25, render side of ADH-04) are out of scope for this backend pass.
