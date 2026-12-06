@@ -74,14 +74,21 @@ async def semantic_planner_node(state: AgentState) -> dict:
         context += f"\nBẢN NHÁP TÁC DỤNG PHỤ CHỜ XÁC NHẬN: {pending}"
     if pending_schedule:
         context += f"\nYÊU CẦU LỊCH TƯƠNG LAI CHỜ XÁC NHẬN: {pending_schedule}. Nếu người dùng xác nhận bình thường, chọn get_schedule; nếu nói bận, chọn clarify để hỏi khung giờ; chỉ đổi lịch khi đã đồng ý rõ ràng."
-    try:
-        planner = get_llm(temperature=0).with_structured_output(SemanticPlan)
-        # Never let an upstream LLM/network stall the chat request indefinitely.
-        plan = await asyncio.wait_for(
-            planner.ainvoke([{"role": "system", "content": _PROMPT}, {"role": "user", "content": context}]),
-            timeout=10,
-        )
-    except Exception:
+    plan: SemanticPlan | None = None
+    for _attempt in range(2):  # one retry on exception or an empty/invalid result
+        try:
+            planner = get_llm(temperature=0).with_structured_output(SemanticPlan)
+            # Never let an upstream LLM/network stall the chat request indefinitely.
+            plan = await asyncio.wait_for(
+                planner.ainvoke([{"role": "system", "content": _PROMPT}, {"role": "user", "content": context}]),
+                timeout=10,
+            )
+        except Exception:
+            plan = None
+        if isinstance(plan, SemanticPlan) and plan.steps:
+            break
+        plan = None
+    if plan is None:
         return {
             "semantic_plan": {},
             "semantic_plan_valid": False,

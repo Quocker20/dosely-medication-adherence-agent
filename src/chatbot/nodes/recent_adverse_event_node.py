@@ -3,20 +3,27 @@ from langchain_core.messages import AIMessage
 from src.chatbot.clients.backend_client import BackendAPIError, get
 from src.chatbot.state import AgentState
 
+_NO_RECORD = (
+    "Mình chưa có ghi nhận triệu chứng nào trước đó trong cuộc trò chuyện này. "
+    "Bạn hãy mô tả triệu chứng hiện tại."
+)
+
 
 async def recent_adverse_event_node(state: AgentState) -> dict:
     memory = state.get("memory_context") or {}
     event_id = memory.get("last_adverse_event_id")
-    if not event_id:
-        return {
-            "messages": [
-                AIMessage(
-                    content="Mình chưa có ghi nhận triệu chứng nào trước đó trong cuộc trò chuyện này. Bạn hãy mô tả triệu chứng hiện tại."
-                )
-            ]
-        }
+    patient_id = state.get("patient_id")
+    if not event_id and not patient_id:
+        return {"messages": [AIMessage(content=_NO_RECORD)]}
     try:
-        event = await get(f"/patients/{state.get('patient_id')}/adverse-events/{event_id}")
+        if event_id:
+            event = await get(f"/patients/{patient_id}/adverse-events/{event_id}")
+        else:
+            # No pointer in memory: read the patient's newest event (newest first).
+            events = await get(f"/patients/{patient_id}/adverse-events", params={"limit": 1})
+            event = events[0] if isinstance(events, list) and events else None
+            if event is None:
+                return {"messages": [AIMessage(content=_NO_RECORD)]}
     except BackendAPIError:
         return {
             "messages": [

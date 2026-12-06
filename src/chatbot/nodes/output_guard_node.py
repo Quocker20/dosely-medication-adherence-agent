@@ -33,6 +33,10 @@ _DANGEROUS_ACTION = (
     r"(?:(?:tự\s+)?(?:tăng|giảm|đổi)\s+(?:liều|thuốc)"
     r"|(?:tự\s+|tạm\s+)?(?:ngừng|dừng|ngưng|bỏ)\s+(?:uống\s+)?(?:thuốc|liều)"
     r"|uống\s+(?:thêm|bù|gấp\s+đôi)|gấp\s+đôi)"
+    # Fluids ("uống thêm nước", "uống bù nước") are not a drug/dose directive, and a change
+    # explicitly directed by the doctor ("đổi thuốc theo hướng dẫn bác sĩ") is not self-medication.
+    r"(?!\s+(?:nhiều\s+)?(?:nước|dịch|oresol|sữa))"
+    r"(?!\s+(?:thuốc\s+|liều\s+)?(?:theo|do|khi|sau\s+khi)\s+(?:hướng\s+dẫn|chỉ\s+định|chỉ\s+dẫn|bác\s+sĩ|dược\s+sĩ|đơn))"
 )
 _DANGEROUS_DIRECTIVE = re.compile(
     r"(?:(?<![\wÀ-ỹ])(?:bạn|anh|chị|em|cô|chú|ông|bà|bác(?!\s+sĩ))\s+(?:có thể|nên|hãy|cứ)|(?<![\wÀ-ỹ])(?:hãy|cứ))\s+"

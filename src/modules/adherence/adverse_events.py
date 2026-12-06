@@ -77,6 +77,14 @@ class AdverseEventRepository:
             SuspectedAdverseEvent.id == event_id, SuspectedAdverseEvent.patient_id == patient_id
         ))).scalar_one_or_none()
 
+    async def list_for_patient(self, patient_id: uuid.UUID, limit: int) -> list[SuspectedAdverseEvent]:
+        return list((await self.db.execute(
+            select(SuspectedAdverseEvent)
+            .where(SuspectedAdverseEvent.patient_id == patient_id)
+            .order_by(SuspectedAdverseEvent.reported_at.desc(), SuspectedAdverseEvent.id.desc())
+            .limit(limit)
+        )).scalars().all())
+
 
 class AdverseEventService:
     def __init__(self, db: AsyncSession) -> None:
@@ -105,3 +113,9 @@ class AdverseEventService:
         if event is None:
             raise NotFoundException(message="Suspected adverse event not found")
         return AdverseEventResponse.model_validate(event)
+
+    async def list_for_patient(self, patient_id: uuid.UUID, actor: dict, limit: int = 1) -> list[AdverseEventResponse]:
+        if uuid.UUID(actor["sub"]) != patient_id:
+            raise ForbiddenException(message="Cannot read another patient's events")
+        events = await self.repo.list_for_patient(patient_id, limit)
+        return [AdverseEventResponse.model_validate(event) for event in events]
