@@ -107,3 +107,13 @@ async def reset_failures(phone: str) -> None:
         await redis.delete(_fail_key(phone))
     except Exception:  # noqa: BLE001 - fail-open
         logger.warning("Login lockout reset unavailable (Redis error)", exc_info=True)
+
+
+async def clear_lockout(phone: str) -> None:
+    """Admin unlock (B11): drop the lock, failure counter and escalation level.
+
+    Unlike the other helpers this raises on a Redis error, so an admin is never
+    told "unlocked" when the lock is still in place.
+    """
+    redis = await get_redis_client()
+    await redis.delete(_fail_key(phone), _lock_key(phone), _level_key(phone))

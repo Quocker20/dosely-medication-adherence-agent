@@ -129,6 +129,23 @@ async def deactivate_doctor(
     )
 
 
+@router.post("/users/{user_id}/unlock-login")
+async def unlock_login(
+    user_id: uuid.UUID,
+    raw_request: Request,
+    current_user: AdminUserDep,
+    service: AdminServiceDep,
+) -> JSONResponse:
+    """Clear a user's login lockout after failed PIN attempts (Admin only)."""
+    ip_address = get_client_ip(raw_request)
+    result = await service.unlock_login(
+        user_id=user_id,
+        actor_payload=current_user,
+        ip_address=ip_address,
+    )
+    return success_response(data=None, message=result.message)
+
+
 @router.get("/audit-logs")
 async def list_audit_logs(
     current_user: AdminUserDep,
