@@ -95,3 +95,12 @@ Each lane: a test agent writes failing tests first, then an impl agent; lanes ru
 - B13: O-04 per-patient timezone cron stays deferred (Vietnam-only users; duplicate-send risk).
 - B14: Client-only items (ADH-23, ADH-24, ADH-25, render side of ADH-04) are out of scope for this backend pass.
 - L3-D01: the admin router was no longer included in `v1_router` (dropped in 20e5ed6), so all `/admin/*` routes returned 404; it is mounted again so `unlock-login` is reachable. Unlock clears `loginfail/loginlock/loginlevel` keyed by the target user phone and fails loudly (not fail-open) on a Redis error; audit action `UNLOCK_LOGIN`.
+### Adherence review L2 decisions
+
+- L2-D01: Critical-miss recency window is config `adherence_review_critical_recent_days` (default 3), applied in the severity SQL so the stored `critical_missed` indicator also counts only recent misses (B07).
+- L2-D02: The trend floor reuses `adherence_review_min_doses` for the prior window; no new field.
+- L2-D03: `RemedyContext` gained `total_count`/`taken_count` (counts only, no identity); the prompt reports the rate.
+- L2-D04: On LLM failure the alert message falls back to a deterministic Vietnamese summary built from the indicators; `action_taken` drops PATIENT_NOTIFICATION when no patient message exists (so MILD with no LLM text stores NONE).
+- L2-D05: Classify calls run via `asyncio.gather` under a semaphore (`adherence_review_llm_concurrency`, default 5); persistence stays sequential per patient.
+- L2-D06: A patient missing from the roster (no profile) is still reviewed; only a roster entry with status other than ACTIVE is skipped.
+- L2-D07: PATIENT gets `llm_reasoning: null` in `AdherenceReviewQueryService`; the schema field is kept (B08).

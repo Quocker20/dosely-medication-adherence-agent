@@ -64,14 +64,13 @@ two different questions.
 **Package A (→ rules): how bad is it?**
 - Adherence rate over the window
 - Week-over-week trend
-- Longest run of missed doses
-- How many missed doses were high-risk drugs
+- How many missed doses were high-risk drugs (only those in the last 3 days
+  of the window raise severity)
 
 **Package B (→ model): what kind of problem is it?**
 - Which time of day is missed
 - Which medication is missed
 - Deliberately skipped vs. silently missed
-- Snooze count and lateness pattern
 - Symptoms reported on health surveys
 
 **Stage 2 · Deterministic code — assign severity** (none / mild / moderate /

@@ -9,10 +9,9 @@ class AdherenceReviewDetailResponse(BaseModel):
     """One nightly graded-adherence review row.
 
     Exposed to the same PATIENT/DOCTOR/CAREGIVER audience as
-    HealthSurveyFullDetailResponse, with no role-based trimming -- llm_reasoning
-    is doctor-facing content but this endpoint does not hide it from the
-    patient it is about, matching that existing precedent rather than
-    inventing a new one. Internal-only linkage (alert_id,
+    HealthSurveyFullDetailResponse. llm_reasoning is doctor-facing content:
+    the query service returns it as null to the PATIENT role (ADH-15, B08);
+    the field stays in the schema so the contract is unchanged. Internal-only linkage (alert_id,
     notification_delivery_id, model_version, prompt_version) is not exposed;
     those are audit fields, not part of the patient/doctor-facing contract.
     """

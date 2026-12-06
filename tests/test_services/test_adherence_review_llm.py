@@ -271,6 +271,7 @@ class TestRemedyContextDoesNotCarryIdentity:
         assert field_names == {
             "severity", "skipped_count", "missed_count", "trend_delta",
             "slot_breakdown", "medication_breakdown", "symptom_evidence",
+            "total_count", "taken_count",
         }
 
     @pytest.mark.asyncio

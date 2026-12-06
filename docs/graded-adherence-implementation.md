@@ -324,6 +324,12 @@ per-patient queries, which is exactly the N+1 this stage exists to avoid.
 Document it in the repository docstring; revisit only if the platform ships
 outside one timezone.
 
+**Three window definitions exist on purpose (ADH-03, B03):** the adherence
+summary uses the patient's own timezone, the doctor dashboard uses a rolling
+`now - N days` window, and this review uses the fixed deployment-local
+calendar window above. The figures can differ by a few hours of doses for the
+same patient; they are not unified because the deployment is Vietnam-only.
+
 ### 3.2 · Query 1 — severity package (one row per patient)
 
 ```sql
@@ -608,9 +614,11 @@ await invalidate_prefix("dash:patients")
 
 ### 6.6 · Router
 
-`GET /patients/{patient_id}/adherence-reviews` — PATIENT/DOCTOR/CAREGIVER,
+`GET /patients/{patient_id}/adherence-reviews` — PATIENT/DOCTOR only (the
+router's `require_roles("PATIENT", "DOCTOR")`; CAREGIVER is rejected, ADH-21),
 reusing the adherence access rule (`_access_filter`); out-of-scope returns an
-empty page, matching `list_patient_surveys`.
+empty page, matching `list_patient_surveys`. The PATIENT role receives
+`llm_reasoning: null` (ADH-15); DOCTOR sees the text.
 
 `POST /admin/adherence-reviews/run` — ADMIN only, triggers the task
 out-of-band. Needed to test the pipeline without waiting for 05:00.
@@ -703,7 +711,7 @@ New files, following the existing structure:
   `UNCLEAR` **and still takes the rule action**; `message_patient` is dropped
   when the action is not patient-facing
 - `tests/test_api/test_adherence_reviews.py` — router access scoping (self /
-  doctor-prescribed / active caregiver / out-of-scope empty page)
+  doctor-prescribed / out-of-scope empty page; caregivers are rejected)
 - Extend `tests/test_api/test_dashboard.py` — severity-weighted ordering: a
   patient with one `RED_ALERT` sorts above a patient with five `WARNING`s
 
