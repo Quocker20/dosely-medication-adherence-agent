@@ -135,6 +135,8 @@ class Settings(BaseSettings):
     missed_dose_alert_threshold: int = Field(default=3, ge=1, le=10)
     # Missed-dose scan job (Celery Beat) — see prbm.md #1 / planner.py trigger 1.
     missed_dose_overdue_minutes: int = Field(default=60, ge=1, le=1440)
+    # B02/ADH-02: a MISSED dose may still be logged TAKEN this long after its time.
+    late_taken_window_hours: int = Field(default=6, ge=0, le=48)
     missed_dose_scan_interval_minutes: int = Field(default=15, ge=1, le=1440)
     # O-01: a delivery still QUEUED this long after creation lost its Celery
     # enqueue (no outbox) and is enqueued again by the due-dose scan.

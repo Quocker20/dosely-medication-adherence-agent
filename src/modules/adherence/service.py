@@ -51,6 +51,15 @@ _MAX_SNOOZE_COUNT = 3
 _DEFAULT_MIN_GAP_MINUTES = 240
 _SEVERE_SYMPTOM_ALERT_TYPE = "RED_ALERT"
 _SEVERE_SYMPTOM_ALERT_SEVERITY = "HIGH"
+_MAX_RANGE_DAYS = 366
+
+
+def _validate_date_range(from_date: date, to_date: date) -> None:
+    """ADH-06: reject inverted ranges and ranges over 366 days (inclusive)."""
+    if to_date < from_date:
+        raise ValidationException(message="'to' must not be before 'from'")
+    if (to_date - from_date).days + 1 > _MAX_RANGE_DAYS:
+        raise ValidationException(message=f"Date range must not exceed {_MAX_RANGE_DAYS} days")
 
 
 def _page_from_survey_rows(
@@ -185,6 +194,17 @@ class AdherenceLogService:
                 dose = await self._repo.apply_dose_action_cas(
                     scheduled_dose_id, actor_id, request.action, snooze_minutes
                 )
+                log_payload = request.payload
+                if dose is None and request.action == "TAKEN":
+                    # B02/ADH-02: a MISSED dose can still be logged TAKEN inside
+                    # the late window; flagged in the log payload (no schema change).
+                    dose = await self._repo.apply_late_taken_cas(
+                        scheduled_dose_id,
+                        actor_id,
+                        timedelta(hours=get_settings().late_taken_window_hours),
+                    )
+                    if dose is not None:
+                        log_payload = {**request.payload, "taken_late": True}
                 if dose is None:
                     existing_dose = await self._repo.get_dose_scoped(
                         scheduled_dose_id, actor_id
@@ -202,7 +222,7 @@ class AdherenceLogService:
                     patient_id=actor_id,
                     action=request.action,
                     action_source=request.action_source,
-                    payload=request.payload,
+                    payload=log_payload,
                     idempotency_key=idempotency_key,
                     scheduled_dose_id=dose.id,
                 )
@@ -364,10 +384,15 @@ class AdherenceLogService:
         safe. TTL depends on whether `to_date` has already closed: a range
         ending before today is immutable (adherence_logs is append-only), a
         range touching today can still change within the day."""
+        _validate_date_range(from_date, to_date)
         settings = get_settings()
+        actor_id = uuid.UUID(actor_payload["sub"])
+        patient_timezone = await self._repo.get_patient_timezone_scoped(patient_id, actor_id)
+        # ADH-07: "today" is the patient's local date, not the server's (UTC).
+        local_today = datetime.now(ZoneInfo(patient_timezone or "UTC")).date()
         ttl = (
             settings.cache_ttl_adherence_historical_seconds
-            if to_date < date.today()
+            if to_date < local_today
             else settings.cache_ttl_adherence_current_seconds
         )
         cache_key = build_cache_key(
@@ -381,11 +406,6 @@ class AdherenceLogService:
         )
 
         async def _load() -> AdherenceSummaryResponse:
-            actor_id = uuid.UUID(actor_payload["sub"])
-
-            patient_timezone = await self._repo.get_patient_timezone_scoped(
-                patient_id, actor_id
-            )
             if patient_timezone is None:
                 return AdherenceSummaryResponse(
                     patient_id=patient_id,
@@ -439,6 +459,7 @@ class AdherenceLogService:
     ) -> PageResponse[AdherenceLogDetailResponse]:
         """PATIENT/DOCTOR/CAREGIVER, same access + date-range handling as
         get_adherence_summary. No access -> empty page."""
+        _validate_date_range(from_date, to_date)
         actor_id = uuid.UUID(actor_payload["sub"])
 
         patient_timezone = await self._repo.get_patient_timezone_scoped(patient_id, actor_id)
