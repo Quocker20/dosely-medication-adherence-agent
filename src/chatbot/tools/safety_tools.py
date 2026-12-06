@@ -135,6 +135,40 @@ def _fold_token(token: str) -> str:
     return "".join(ch for ch in token if unicodedata.category(ch) != "Mn")
 
 
+# Words that turn a clause into a hypothetical ("nếu bị khó thở thì sao") or a knowledge
+# question about a drug ("thuốc có gây khó thở không", "tác dụng phụ ... đau ngực"). A keyword
+# in such a clause is not a report. Knowledge markers are overridden by a first-person
+# present report in the same clause ("tôi đang bị tác dụng phụ, khó thở").
+_HYPOTHETICAL_MARKERS = (("neu",), ("gia", "su"), ("gia", "dinh"))
+_KNOWLEDGE_MARKERS = (("gay",), ("tac", "dung", "phu"))
+_REPORT_MARKERS = (("dang",), ("toi", "bi"), ("minh", "bi"), ("em", "bi"), ("vua",), ("da", "bi"))
+# Single-syllable keywords that are also the first syllable of unrelated words.
+# Accent-exact on purpose: "ngất ngay" (faint right away) is a real report.
+_COMPOUND_FOLLOWERS = {"ngất": frozenset({"ngưởng", "ngây", "nghếu", "nghểu"})}
+
+
+def _contains_phrase(clause: list[str], phrase: tuple[str, ...]) -> bool:
+    n = len(phrase)
+    return any(tuple(clause[i : i + n]) == phrase for i in range(len(clause) - n + 1))
+
+
+def _is_not_a_report(tokens: list[str], start: int, end: int) -> bool:
+    """True when the keyword at tokens[start:end] sits in a hypothetical/knowledge clause
+    or is the start of an unrelated compound word ("ngất ngưởng")."""
+    folded = [_fold_token(t) for t in tokens]
+    if end - start == 1 and end < len(tokens) and tokens[end] in _COMPOUND_FOLLOWERS.get(tokens[start], ()):
+        return True
+    clause_start = start
+    while clause_start > 0 and folded[clause_start - 1] != _BREAK:
+        clause_start -= 1
+    clause = folded[clause_start:start]
+    if any(_contains_phrase(clause, marker) for marker in _HYPOTHETICAL_MARKERS):
+        return True
+    return any(_contains_phrase(clause, marker) for marker in _KNOWLEDGE_MARKERS) and not any(
+        _contains_phrase(clause, marker) for marker in _REPORT_MARKERS
+    )
+
+
 def _has_unnegated(
     tokens: list[str], keyword_tokens: list[str], negations: frozenset[str], fillers: frozenset[str]
 ) -> bool:
@@ -149,7 +183,7 @@ def _has_unnegated(
         negated = bool(before) and (
             before[-1] in negations or (before[-1] in fillers and len(before) == 2 and before[0] in negations)
         )
-        if not negated:
+        if not negated and not _is_not_a_report(tokens, i, i + n):
             return True
     return False
 

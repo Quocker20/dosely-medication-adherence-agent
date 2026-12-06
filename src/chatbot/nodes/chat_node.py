@@ -54,11 +54,11 @@ Nguyên tắc bắt buộc:
 """
 
 
-def _build_system_message(patient_id: str, patient_address: str = "bạn") -> SystemMessage:
+def _build_system_message(patient_id: str, patient_address: str = "bạn", today: str | None = None) -> SystemMessage:
     return SystemMessage(
         content=SYSTEM_PROMPT.format(
             patient_id=patient_id or "(chưa xác định)",
-            today=date.today().isoformat(),
+            today=today or date.today().isoformat(),
             patient_address=patient_address,
         )
     )
@@ -82,10 +82,12 @@ async def agent_node(state: AgentState) -> dict:
                 )
             ]
         }
-    llm = get_llm()
+    llm = get_llm(temperature=0.2, max_tokens=800)
     llm_with_tools = llm.bind_tools(CHAT_TOOLS) if CHAT_TOOLS else llm
 
-    system_message = _build_system_message(state.get("patient_id", ""), state.get("patient_address", "bạn"))
+    system_message = _build_system_message(
+        state.get("patient_id", ""), state.get("patient_address", "bạn"), state.get("client_date")
+    )
     messages = [system_message] + list(state.get("messages", []))
     response = await llm_with_tools.ainvoke(messages)
 

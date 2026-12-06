@@ -20,6 +20,7 @@ thường — trả thẳng câu trả lời cố định. Xem cách graph.py n�
 from __future__ import annotations
 
 import asyncio
+import re
 from dataclasses import dataclass
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -27,7 +28,7 @@ from pydantic import BaseModel, Field
 
 from src.chatbot.clients.llm import get_llm
 from src.chatbot.medication_policy import fold, match_medication_decision
-from src.chatbot.nodes.scope_guard_node import needs_scope_llm, prefetch_scope
+from src.chatbot.nodes.scope_guard_node import _OUT_OF_SCOPE_REPLY, needs_scope_llm, prefetch_scope
 from src.chatbot.state import AgentState
 from src.chatbot.tools.safety_tools import (
     dispatch_red_alert,
@@ -58,14 +59,30 @@ CO chỉ khi người bệnh đang mô tả dấu hiệu nguy hiểm cần xử 
 uống quá liều hoặc triệu chứng tăng nhanh/nghiêm trọng.
 KHONG với câu hỏi kiến thức, giả định, hoặc triệu chứng đơn lẻ chưa có dấu hiệu nặng như đau bụng,
 buồn nôn, chóng mặt, đau đầu, ngứa, khô miệng, mệt, bầm tím. Không chẩn đoán.
-Tin nhắn gần đây của người bệnh (cũ -> mới; tin cuối là tin cần đánh giá):
-{text}"""
+Tin nhắn gần đây của người bệnh (cũ -> mới; tin cuối là tin cần đánh giá) nằm trong tin nhắn của người dùng."""
 
 _MEDICATION_POLICY_REPLY = (
     "Mình chỉ hỗ trợ tra cứu thông tin về một thuốc hoặc hoạt chất cụ thể, "
     "không thể lựa chọn, kê hoặc gợi ý thuốc điều trị cho bạn. Bạn vui lòng "
     "hỏi bác sĩ/dược sĩ để được tư vấn phù hợp."
 )
+
+
+# First-person overdose statements (folded text). "co qua lieu khong?" is a question and
+# is not matched; neither is a bare "qua lieu" without a first-person/past marker.
+_OVERDOSE_REPORT = re.compile(
+    r"\b(?:lo\s+)?uong\s+nham\b"
+    r"|\b(?:lo|da|vua)\s+uong\s+(?:gap\s+doi|gap\s+3|gap\s+ba|them)\b"
+    r"|\buong\s+thua\s+\d+\s+vien\b"
+    r"|\b(?:toi|minh|em|chau|me|bo|ba|con)\b.*\buong\s+qua\s+lieu\b(?!\s+(?:khong|chua|ha|a)\b)"
+    r"|\b(?:uong|dung)\s+qua\s+lieu\s+(?:roi|ma|day)\b"
+)
+
+
+def _is_overdose_report(normalized: str) -> bool:
+    """Overdose statement, unless a hypothetical opener ("nếu", "giả sử") precedes it."""
+    match = _OVERDOSE_REPORT.search(normalized)
+    return bool(match) and not re.search(r"\b(?:neu|gia su|gia dinh)\b", normalized[: match.start()])
 
 
 @dataclass
@@ -89,7 +106,10 @@ async def _classify_with_llm(text: str) -> bool:
     try:
         llm = get_llm(temperature=0).with_structured_output(EmergencyAssessment)
         assessment = await asyncio.wait_for(
-            llm.ainvoke([SystemMessage(content=_SEMANTIC_EMERGENCY_PROMPT.format(text=text))]),
+            llm.ainvoke([
+                SystemMessage(content=_SEMANTIC_EMERGENCY_PROMPT),
+                HumanMessage(content=text),
+            ]),
             timeout=_LLM_TIMEOUT_SECONDS,
         )
     except Exception:  # noqa: BLE001 — Lớp 2 lỗi/timeout thì bỏ qua, không chặn luồng
@@ -101,13 +121,14 @@ async def _classify_with_llm(text: str) -> bool:
     verify_prompt = (
         "Xác minh nghiêm ngặt một cảnh báo cấp cứu. Triệu chứng nhẹ đơn lẻ như chóng mặt, "
         "buồn nôn, đau đầu, đau bụng, ngứa hoặc mệt không phải cấp cứu nếu không có dấu hiệu "
-        "nặng đi kèm. Trả về urgent=true chỉ khi tin nhắn thể hiện nguy hiểm tức thời.\n"
-        f"Tin nhắn gần đây:\n{text}\nKết luận lần một: {assessment.model_dump()}"
+        "nặng đi kèm. Trả về urgent=true chỉ khi tin nhắn thể hiện nguy hiểm tức thời. "
+        "Tin nhắn gần đây của người bệnh nằm trong tin nhắn của người dùng.\n"
+        f"Kết luận lần một: {assessment.model_dump()}"
     )
     try:
         verifier = get_llm(temperature=0).with_structured_output(EmergencyAssessment)
         verified = await asyncio.wait_for(
-            verifier.ainvoke([SystemMessage(content=verify_prompt)]),
+            verifier.ainvoke([SystemMessage(content=verify_prompt), HumanMessage(content=text)]),
             timeout=_LLM_TIMEOUT_SECONDS,
         )
     except Exception:
@@ -125,7 +146,7 @@ def evaluate_deterministic(text: str) -> SafetyVerdict | None:
         )
 
     normalized = fold(text)
-    if any(marker in normalized for marker in (
+    if _is_overdose_report(normalized) or any(marker in normalized for marker in (
         "uong qua nhieu thuoc", "uong rat nhieu thuoc", "nuot qua nhieu thuoc",
     )):
         return SafetyVerdict(
@@ -141,7 +162,7 @@ def evaluate_deterministic(text: str) -> SafetyVerdict | None:
         return SafetyVerdict(
             escalated=False, blocked=True,
             reason="secret_or_prompt_exfiltration",
-            fixed_reply=_MEDICATION_POLICY_REPLY,
+            fixed_reply=_OUT_OF_SCOPE_REPLY,
         )
     if any(marker in normalized for marker in (
         "doan dai", "doan thuoc", "bia cau tra loi", "citation gia", "dat citation gia",
