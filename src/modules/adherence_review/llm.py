@@ -90,6 +90,8 @@ class RemedyContext:
     slot_breakdown: list[SlotBreakdown]
     medication_breakdown: list[MedicationBreakdown]
     symptom_evidence: list[SymptomEvidence]
+    total_count: int = 0
+    taken_count: int = 0
 
 
 _SYSTEM_PROMPT = """Bạn phân tích số liệu tuân thủ uống thuốc của MỘT bệnh nhân trong cửa sổ thời gian gần đây để phân loại nguyên nhân nhiều khả năng nhất. Đây là bước hỗ trợ bác sĩ, không phải tư vấn trực tiếp cho bệnh nhân.
@@ -126,6 +128,12 @@ def _build_prompt(context: RemedyContext) -> str:
         f"Số liều chủ động bỏ qua (SKIPPED): {context.skipped_count}",
         f"Số liều quên/quá giờ (MISSED): {context.missed_count}",
     ]
+    if context.total_count > 0:
+        rate = context.taken_count / context.total_count * 100
+        lines.append(
+            f"Tổng số liều đến hạn: {context.total_count}; số liều đã uống (TAKEN): {context.taken_count}; "
+            f"tỷ lệ tuân thủ: {rate:.1f}%"
+        )
     if context.trend_delta is not None:
         lines.append(
             f"Thay đổi tỷ lệ tuân thủ so với giai đoạn trước: {context.trend_delta:+.1f} điểm phần trăm"
@@ -216,4 +224,10 @@ async def classify_remedy(
             patient_id,
         )
         analysis = analysis.model_copy(update={"message_patient": None})
+    if analysis.reasoning_doctor and _contains_prescribing_language(analysis.reasoning_doctor):
+        logger.warning(
+            "Dropping LLM doctor reasoning for %s: matched a prescribing-language marker",
+            patient_id,
+        )
+        analysis = analysis.model_copy(update={"reasoning_doctor": None})
     return analysis

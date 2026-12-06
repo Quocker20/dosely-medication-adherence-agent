@@ -148,7 +148,11 @@ class AdherenceIndicatorRepository:
         self._db = db
 
     async def get_severity_indicators(
-        self, range_start: datetime, range_end: datetime, overdue_minutes: int
+        self,
+        range_start: datetime,
+        range_end: datetime,
+        overdue_minutes: int,
+        critical_recent_days: int = 3,
     ) -> list[SeverityIndicators]:
         """One row per patient with at least one due dose in the window.
         A patient with zero scheduled doses (no prescriptions, or nothing
@@ -164,7 +168,11 @@ class AdherenceIndicatorRepository:
                 .filter(ScheduledDose.status.in_(("MISSED", "PENDING")))
                 .label("missed"),
                 func.count(ScheduledDose.id)
-                .filter(ScheduledDose.is_critical, ScheduledDose.status.in_(("MISSED", "PENDING")))
+                .filter(
+                    ScheduledDose.is_critical,
+                    ScheduledDose.status.in_(("MISSED", "PENDING")),
+                    ScheduledDose.current_scheduled_at >= range_end - timedelta(days=critical_recent_days),
+                )
                 .label("critical_missed"),
             )
             .where(

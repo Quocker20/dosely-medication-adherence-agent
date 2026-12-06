@@ -40,6 +40,8 @@ def _cfg(**overrides) -> SimpleNamespace:
         adherence_review_patient_cooldown_days=1,
         adherence_review_llm_timeout_seconds=20,
         adherence_review_max_llm_calls=300,
+        adherence_review_llm_concurrency=5,
+        adherence_review_critical_recent_days=3,
         adherence_review_patient_send_from=8,
         adherence_review_patient_send_to=20,
     )

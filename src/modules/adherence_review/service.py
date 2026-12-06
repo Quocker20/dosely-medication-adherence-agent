@@ -41,6 +41,7 @@ separate special case needed.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from dataclasses import dataclass
@@ -124,12 +125,16 @@ def compute_severity(
 
 
 def compute_trend_delta(
-    current: SeverityIndicators, prior: TrendIndicators | None
+    current: SeverityIndicators, prior: TrendIndicators | None, min_prior_doses: int = 0
 ) -> float | None:
     """current_rate - prior_rate, so a fast deterioration is negative. None
     when either window has no doses to rate — a brand-new patient with
     nothing in the prior window has no trend yet, not a 100-point crash."""
     if prior is None or prior.total == 0 or current.total == 0:
+        return None
+    # ADH-11: a prior window below the minimum dose count is as meaningless
+    # as the current one is for severity (same floor).
+    if prior.total < min_prior_doses:
         return None
     current_rate = current.taken / current.total * 100
     prior_rate = prior.taken / prior.total * 100
@@ -281,6 +286,18 @@ def _next_daytime_slot(now_utc: datetime, timezone_name: str, send_from_hour: in
     return candidate_local.astimezone(UTC)
 
 
+def _fallback_alert_message(ind: SeverityIndicators, window_days: int) -> str:
+    """Deterministic doctor-facing summary used when the LLM gave no reasoning."""
+    rate = ind.taken / ind.total * 100 if ind.total else 0.0
+    text = (
+        f"Tuân thủ {rate:.0f}% ({ind.taken}/{ind.total} liều) trong {window_days} ngày qua; "
+        f"bỏ lỡ {ind.missed}, bỏ qua {ind.skipped}."
+    )
+    if ind.critical_missed:
+        text += f" Có {ind.critical_missed} liều thuốc quan trọng bị bỏ lỡ gần đây."
+    return text
+
+
 @dataclass(frozen=True)
 class _Candidate:
     """One patient's Phase B outcome, carried into Phase C."""
@@ -353,6 +370,24 @@ class AdherenceReviewService:
                 stats["llm_dropped_by_cap"], len(ordered), review_date,
             )
 
+        # ADH-16: LLM calls run concurrently, bounded by a semaphore. They
+        # touch no DB session (classify_remedy never does), so this stays
+        # outside every transaction; persistence below remains sequential.
+        semaphore = asyncio.Semaphore(settings.adherence_review_llm_concurrency)
+
+        async def _classify(candidate: _Candidate) -> RemedyAnalysis:
+            async with semaphore:
+                return await classify_remedy(
+                    candidate.patient_id, indicator_cache[candidate.patient_id], settings
+                )
+
+        to_classify = [
+            c for c in ordered if c.escalation.actions and c.patient_id in llm_eligible_ids
+        ]
+        classified = await asyncio.gather(*(_classify(c) for c in to_classify))
+        analyses = {c.patient_id: a for c, a in zip(to_classify, classified)}
+        stats["llm_calls"] = len(to_classify)
+
         for candidate in ordered:
             # A silenced (improving) candidate still needs its review row
             # persisted with action_taken=NONE, even though nothing fires
@@ -364,10 +399,8 @@ class AdherenceReviewService:
             # (silenced) streak. Only the LLM call is skipped: there is no
             # doctor/patient message to enrich for a night nothing fires,
             # and it would burn LLM budget for zero benefit.
-            if candidate.escalation.actions and candidate.patient_id in llm_eligible_ids:
-                context = indicator_cache[candidate.patient_id]
-                analysis = await classify_remedy(candidate.patient_id, context, settings)
-                stats["llm_calls"] += 1
+            if candidate.patient_id in analyses:
+                analysis = analyses[candidate.patient_id]
             else:
                 analysis = FALLBACK_REMEDY_ANALYSIS
                 if not candidate.escalation.actions:
@@ -418,7 +451,10 @@ class AdherenceReviewService:
 
         async with self._db.begin():
             severity_rows = await self._indicators.get_severity_indicators(
-                window_start, window_end, settings.missed_dose_overdue_minutes
+                window_start,
+                window_end,
+                settings.missed_dose_overdue_minutes,
+                settings.adherence_review_critical_recent_days,
             )
             trend_map = await self._indicators.get_trend_indicators(
                 prior_window_start, window_start, settings.missed_dose_overdue_minutes
@@ -429,8 +465,11 @@ class AdherenceReviewService:
             medication_map = await self._indicators.get_medication_breakdown(
                 window_start, window_end, settings.missed_dose_overdue_minutes
             )
+            # ADH-17: local calendar dates (review_date - window .. review_date - 1),
+            # not the UTC dates of the window bounds, which are off by one day.
             symptom_map = await self._indicators.get_symptom_evidence(
-                window_start.date(), window_end.date()
+                review_date - timedelta(days=settings.adherence_review_window_days),
+                review_date - timedelta(days=1),
             )
             # Escalation only ever treats a prior review as "continuing" when
             # it is exactly yesterday (resolve_action's own is_fresh check) --
@@ -452,7 +491,13 @@ class AdherenceReviewService:
         candidates: list[_Candidate] = []
         contexts: dict[uuid.UUID, RemedyContext] = {}
         for ind in severity_rows:
-            trend_delta = compute_trend_delta(ind, trend_map.get(ind.patient_id))
+            entry = roster.get(ind.patient_id)
+            # ADH-18: only ACTIVE patients are reviewed.
+            if entry is not None and entry.status != "ACTIVE":
+                continue
+            trend_delta = compute_trend_delta(
+                ind, trend_map.get(ind.patient_id), settings.adherence_review_min_doses
+            )
             severity = compute_severity(ind, trend_delta, settings)
             if severity == Severity.NONE:
                 continue
@@ -460,7 +505,6 @@ class AdherenceReviewService:
             prior = prior_reviews.get(ind.patient_id)
             escalation = resolve_action(severity, prior, review_date, settings)
 
-            entry = roster.get(ind.patient_id)
             timezone_name = entry.timezone if entry is not None else settings.adherence_review_timezone
 
             candidates.append(
@@ -480,6 +524,8 @@ class AdherenceReviewService:
                 slot_breakdown=slot_map.get(ind.patient_id, []),
                 medication_breakdown=medication_map.get(ind.patient_id, []),
                 symptom_evidence=symptom_map.get(ind.patient_id, []),
+                total_count=ind.total,
+                taken_count=ind.taken,
             )
         return candidates, contexts
 
@@ -496,6 +542,17 @@ class AdherenceReviewService:
         window_start_date = review_date - timedelta(days=settings.adherence_review_window_days)
         window_end_date = review_date - timedelta(days=1)
         ind = candidate.indicators
+
+        # ADH-14: action_taken must reflect what was really done -- a patient
+        # notification with no message text is never sent.
+        actions = candidate.escalation.actions
+        if Action.PATIENT_NOTIFICATION in actions and not analysis.message_patient:
+            actions = actions - {Action.PATIENT_NOTIFICATION}
+        # ADH-14: the alert always carries text; the LLM reasoning is
+        # optional, the deterministic summary is not.
+        alert_message = analysis.reasoning_doctor or _fallback_alert_message(
+            ind, settings.adherence_review_window_days
+        )
 
         alert = None
         notification = None
@@ -515,7 +572,7 @@ class AdherenceReviewService:
                         "severity": candidate.severity.value,
                         "days_in_severity": candidate.escalation.days_in_severity,
                         "remedy_class": analysis.remedy_class.value,
-                        "action_taken": primary_action(candidate.escalation.actions).value,
+                        "action_taken": primary_action(actions).value,
                         "indicators": {
                             "total": ind.total,
                             "taken": ind.taken,
@@ -528,26 +585,26 @@ class AdherenceReviewService:
                     }
                 )
 
-                if Action.DOCTOR_ALERT in candidate.escalation.actions:
+                if Action.DOCTOR_ALERT in actions:
                     alert = await self._alerts.create_alert(
                         patient_id=candidate.patient_id,
                         triggered_by_type="ADHERENCE_REVIEW",
                         alert_type="RED_ALERT",
                         severity="HIGH",
-                        message=analysis.reasoning_doctor,
+                        message=alert_message,
                         idempotency_key=idempotency_key,
                     )
-                elif Action.DOCTOR_WARNING in candidate.escalation.actions:
+                elif Action.DOCTOR_WARNING in actions:
                     alert = await self._alerts.create_alert(
                         patient_id=candidate.patient_id,
                         triggered_by_type="ADHERENCE_REVIEW",
                         alert_type="WARNING",
                         severity="MEDIUM",
-                        message=analysis.reasoning_doctor,
+                        message=alert_message,
                         idempotency_key=idempotency_key,
                     )
 
-                if Action.PATIENT_NOTIFICATION in candidate.escalation.actions and analysis.message_patient:
+                if Action.PATIENT_NOTIFICATION in actions:
                     scheduled_at = _next_daytime_slot(
                         datetime.now(UTC),
                         candidate.timezone,
@@ -657,6 +714,10 @@ class AdherenceReviewQueryService:
         total_pages = page_count(total_count, size)
         last = page >= total_pages if total_pages > 0 else True
         content = [AdherenceReviewDetailResponse.model_validate(row) for row in rows]
+        if actor_payload.get("role") == "PATIENT":
+            # ADH-15 (B08): llm_reasoning is written for the doctor.
+            for item in content:
+                item.llm_reasoning = None
 
         return PageResponse(
             content=content, page_no=page, page_size=size,

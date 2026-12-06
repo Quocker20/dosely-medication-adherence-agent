@@ -61,3 +61,13 @@ Rule: change user-visible behavior only when needed for correctness or safety. E
 - F-D06: Added CRITICAL keywords: không thở được, không thể thở, thở không nổi, ngưng thở, bất tỉnh, đột quỵ. Keywords that contain "không" still match (negation only looks before the keyword's first token). No bare "quá liều" keyword (questions like "uống vậy có quá liều không" would false-alarm); left to the LLM layer.
 - F-D07: Chatbot tests cannot reach the network: `tests/test_chatbot/conftest.py` autouse fixture blocks non-loopback socket connects (guarded by test_network_guard.py). LLM-dependent tests patch their LLMs explicitly (scope LLM in safety specs, reviewer in graph tests); concurrency test asserts start/end event overlap, not wall-clock.
 - F-D08: Alert notice says "bác sĩ của bạn" although alerts go to the shared doctor dashboard (SEC-01, intentional); accurate enough, no change.
+
+## Backend completion: adherence review L2
+
+- L2-D01: Critical-miss recency window is config `adherence_review_critical_recent_days` (default 3), applied in the severity SQL so the stored `critical_missed` indicator also counts only recent misses (B07).
+- L2-D02: The trend floor reuses `adherence_review_min_doses` for the prior window; no new field.
+- L2-D03: `RemedyContext` gained `total_count`/`taken_count` (counts only, no identity); the prompt reports the rate.
+- L2-D04: On LLM failure the alert message falls back to a deterministic Vietnamese summary built from the indicators; `action_taken` drops PATIENT_NOTIFICATION when no patient message exists (so MILD with no LLM text stores NONE).
+- L2-D05: Classify calls run via `asyncio.gather` under a semaphore (`adherence_review_llm_concurrency`, default 5); persistence stays sequential per patient.
+- L2-D06: A patient missing from the roster (no profile) is still reviewed; only a roster entry with status other than ACTIVE is skipped.
+- L2-D07: PATIENT gets `llm_reasoning: null` in `AdherenceReviewQueryService`; the schema field is kept (B08).

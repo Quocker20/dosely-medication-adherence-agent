@@ -239,6 +239,11 @@ class Settings(BaseSettings):
     # rule-decided action, just with FALLBACK_REMEDY_ANALYSIS instead of an
     # attempted classification.
     adherence_review_max_llm_calls: int = Field(default=300, ge=0, le=10000)
+    # ADH-16: classify calls run concurrently, bounded by this semaphore size.
+    adherence_review_llm_concurrency: int = Field(default=5, ge=1, le=50)
+    # ADH-10 (B07): a critical missed dose only raises severity when it falls
+    # within the last N days of the review window.
+    adherence_review_critical_recent_days: int = Field(default=3, ge=1, le=30)
     # Daytime window (local hour, [from, to)) patient-facing
     # NotificationDelivery.scheduled_at is pushed into -- a reminder about
     # missed doses must never land at 5am. Doctor alerts are not gated; a
