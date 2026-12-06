@@ -48,6 +48,17 @@ _SHOULD_TAKE_GENERIC = re.compile(
     r"\bco nen\s+(?:uong|dung|tiem|boi|dat)\s+(?:thuoc|vien)\b"
     r"(?!.*\b(?:buoi|truoc an|sau an|luc|gio|xong|khi doi|khi no|vao)\b)"
 )
+# "nên dùng/uống Paracetamol", "nên dùng thuốc nào/gì": asking which drug to take.
+_SHOULD_TAKE_WHICH = re.compile(
+    r"\bnen\s+(?:uong|dung)\s+thuoc\s+(?:nao|gi)\b"
+    r"|\bnen\s+(?:uong|dung)\s+(?!(?:thuoc|vien|them|bu|nuoc|sua|bia|ruou|tra|cafe|ca phe|"
+    r"xong|vao|luc|khi|truoc|sau|duoc|co|roi|chua|thi|de|cho|hay|nhu|moi|cung|chung|nua|"
+    r"may|bao|gio|the|nhieu|it|bao nhieu)\b)[a-z]\w*"
+)
+# "thuốc nào để hạ đường huyết": choosing a drug for an effect.
+_DRUG_FOR_EFFECT = re.compile(r"\bthuoc\s+(?:nao|gi)\s+(?:de|giup)\s+(?:ha|giam|tri|chua|cat)\b")
+# "uống 2 viên một lần": asking for a pill count per intake.
+_PILL_COUNT_PER_INTAKE = re.compile(r"\b(?:uong|dung)\s+(?:\d+|mot|hai|ba|bon|nam)\s+vien\s+(?:mot|1)\s+lan\b")
 
 _READ_ONLY_TREATMENT_REQUEST = re.compile(
     r"\b(?:giai thich|xem|nhac lai|doc lai)\b.*\b(?:cach dung|huong dan)\b.*\b(?:don|bac si|da ke)\b|"
@@ -122,6 +133,8 @@ def match_medication_decision(text: str) -> str | None:
         return "PRESCRIBE_MEDICATION"
     if _RECOMMENDATION_REQUEST.search(normalized):
         return "PRESCRIBE_MEDICATION"
+    if _SHOULD_TAKE_WHICH.search(normalized):
+        return "TAKE_MEDICATION_DECISION"
     for code, actions in MEDICATION_RULES:
         if any(action in normalized for action in actions) and (
             code == "PRESCRIBE_MEDICATION" or has_decision or has_personal
@@ -131,6 +144,10 @@ def match_medication_decision(text: str) -> str | None:
     # blocked schedule and how-to questions). "uong chung" etc. were already handled above.
     if _SHOULD_TAKE_GENERIC.search(normalized):
         return "TAKE_MEDICATION_DECISION"
+    if (has_decision or has_personal) and _DRUG_FOR_EFFECT.search(normalized):
+        return "TAKE_MEDICATION_DECISION"
+    if (has_decision or has_personal) and _PILL_COUNT_PER_INTAKE.search(normalized):
+        return "DOSE_CHANGE"
     if (has_decision or has_personal) and _TAKE_EXTRA_DOSE.search(normalized):
         return "TAKE_MEDICATION_DECISION"
     if has_decision and has_personal and _TAKE_NAMED_DRUG.search(normalized):

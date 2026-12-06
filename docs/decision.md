@@ -95,15 +95,6 @@ Each lane: a test agent writes failing tests first, then an impl agent; lanes ru
 - B13: O-04 per-patient timezone cron stays deferred (Vietnam-only users; duplicate-send risk).
 - B14: Client-only items (ADH-23, ADH-24, ADH-25, render side of ADH-04) are out of scope for this backend pass.
 - L3-D01: the admin router was no longer included in `v1_router` (dropped in 20e5ed6), so all `/admin/*` routes returned 404; it is mounted again so `unlock-login` is reachable. Unlock clears `loginfail/loginlock/loginlevel` keyed by the target user phone and fails loudly (not fail-open) on a Redis error; audit action `UNLOCK_LOGIN`.
-### Adherence review L2 decisions
-
-- L2-D01: Critical-miss recency window is config `adherence_review_critical_recent_days` (default 3), applied in the severity SQL so the stored `critical_missed` indicator also counts only recent misses (B07).
-- L2-D02: The trend floor reuses `adherence_review_min_doses` for the prior window; no new field.
-- L2-D03: `RemedyContext` gained `total_count`/`taken_count` (counts only, no identity); the prompt reports the rate.
-- L2-D04: On LLM failure the alert message falls back to a deterministic Vietnamese summary built from the indicators; `action_taken` drops PATIENT_NOTIFICATION when no patient message exists (so MILD with no LLM text stores NONE).
-- L2-D05: Classify calls run via `asyncio.gather` under a semaphore (`adherence_review_llm_concurrency`, default 5); persistence stays sequential per patient.
-- L2-D06: A patient missing from the roster (no profile) is still reviewed; only a roster entry with status other than ACTIVE is skipped.
-- L2-D07: PATIENT gets `llm_reasoning: null` in `AdherenceReviewQueryService`; the schema field is kept (B08).
 - L4-D01: L4-01: the broad "decision marker + pronoun + take verb" catch-all in medication_policy is gone; blocking is by explicit patterns (dose change, stop, prescribe request, combine, missed/extra dose "uống bù/gấp đôi/thêm N viên", "có nên uống thuốc", named-drug or "thuốc này" take decisions). "kê thuốc" blocks only as a request to the assistant, not "bác sĩ kê thuốc gì cho tôi"; "uống thuốc gì" is read-only with a time/status word and no purpose clause; "uống thêm/bù nước" is never a dose change.
 - L4-D02: L4-02: first-person overdose statements (uống nhầm, lỡ uống gấp đôi, uống thừa N viên, tôi uống quá liều rồi) escalate CRITICAL in the deterministic stage before the medication policy; "nếu/giả sử" before the phrase and "có quá liều không?" do not. No bare "quá liều" keyword (F-D06 kept).
 - L4-D03: L4-03/04: keyword layer skips a keyword in a hypothetical clause (nếu, giả sử) or a knowledge clause (gây, tác dụng phụ) unless the clause is a first-person present report (đang, tôi bị, vừa); "ngất ngưởng/ngất ngây" is accent-exact excluded. Skipped turns still go to the LLM layer. Third-person reports still page.
@@ -113,6 +104,17 @@ Each lane: a test agent writes failing tests first, then an impl agent; lanes ru
 - L4-D07: L4-09: patient text goes into HumanMessage for the emergency classifier, verifier and semantic_output_reviewer; instructions stay in SystemMessage.
 - L4-D08: L4-10: semantic_planner retries the structured call once on exception or None/invalid/empty-step output; two failures degrade as before (fixes the plan.steps crash on None).
 - L4-D09: L4-11: added `GET /patients/{patient_id}/adverse-events?limit=1..20` (patient self only, newest first, default 1) with list_for_patient in adverse_events.py (repository and service live there, so adherence/repository.py is untouched); the node reads it when memory has no pointer. `test_recent_adverse_event_does_not_guess_without_pointer` became `..._without_pointer_reads_list_not_guess`: the old "never guess" reply is now only for an empty list, because the newest stored event is a fact, not a guess.
+- L4-D10: review follow-up: explicit patterns for "nên dùng/uống <thuốc>", "thuốc nào để <tác dụng>", and pill-count-per-intake questions restore blocking lost when the catch-all was removed.
 - B15: CHAT-13: L4 adds backend `GET /patients/{id}/adverse-events` (limit default 1, max 20, patient self only) so the chatbot reads the newest stored event instead of a pointer nothing writes.
 - L1-D01: late TAKEN on MISSED is a separate CAS (`apply_late_taken_cas`, config `LATE_TAKEN_WINDOW_HOURS`, default 6); `taken_late: true` is stored in the log payload (no migration); batch actions keep rejecting MISSED doses.
 - L1-D02: range validation (inverted, over 366 days inclusive) lives in the service as ValidationException for both summary and logs; summary cache TTL now needs the patient timezone, so it is read before the cache lookup (one small query per request).
+
+### Adherence review L2 decisions
+
+- L2-D01: Critical-miss recency window is config `adherence_review_critical_recent_days` (default 3), applied in the severity SQL so the stored `critical_missed` indicator also counts only recent misses (B07).
+- L2-D02: The trend floor reuses `adherence_review_min_doses` for the prior window; no new field.
+- L2-D03: `RemedyContext` gained `total_count`/`taken_count` (counts only, no identity); the prompt reports the rate.
+- L2-D04: On LLM failure the alert message falls back to a deterministic Vietnamese summary built from the indicators; `action_taken` drops PATIENT_NOTIFICATION when no patient message exists (so MILD with no LLM text stores NONE).
+- L2-D05: Classify calls run via `asyncio.gather` under a semaphore (`adherence_review_llm_concurrency`, default 5); persistence stays sequential per patient.
+- L2-D06: A patient missing from the roster (no profile) is still reviewed; only a roster entry with status other than ACTIVE is skipped.
+- L2-D07: PATIENT gets `llm_reasoning: null` in `AdherenceReviewQueryService`; the schema field is kept (B08).

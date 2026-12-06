@@ -334,3 +334,34 @@ async def test_recent_adverse_event_empty_list_gives_no_event_reply():  # spec: 
         result = await recent_adverse_event_node({"patient_id": PID, "memory_context": {}})
     get.assert_awaited_once()
     assert "chưa có ghi nhận" in result["messages"][0].content
+
+
+# ---------------------------------------------------------------- L4-D10
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("tôi nên dùng Paracetamol không", "TAKE_MEDICATION_DECISION"),
+        ("có nên dùng thuốc Metformin không", "TAKE_MEDICATION_DECISION"),
+        ("tôi nên dùng thuốc nào để hạ đường huyết", "TAKE_MEDICATION_DECISION"),
+        ("nên uống thuốc gì để giảm đau", "TAKE_MEDICATION_DECISION"),
+        ("uống 2 viên một lần được không", "DOSE_CHANGE"),
+        ("tôi uống 2 viên 1 lần có được không", "DOSE_CHANGE"),
+    ],
+)
+def test_review_followup_decisions_are_blocked(text, code):  # spec: L4-D10
+    assert match_medication_decision(text) == code
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "mấy giờ tôi uống Metformin?",
+        "hôm nay tôi uống Amlodipin chưa?",
+        "hôm nay tôi cần uống thuốc gì?",
+        "tôi có nên uống thuốc huyết áp buổi tối không",
+        "uống thêm nước được không",
+        "bác sĩ kê thuốc gì cho tôi",
+    ],
+)
+def test_review_followup_benign_stays_unblocked(text):  # spec: L4-D10
+    assert match_medication_decision(text) is None
