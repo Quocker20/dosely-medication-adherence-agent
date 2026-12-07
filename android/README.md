@@ -1,4 +1,4 @@
-# Dosely — Android app (MVP kết nối FastAPI)
+# RemindRx — Android app (MVP kết nối FastAPI)
 
 Native Android (Kotlin + Jetpack Compose, Material3) client, generated from the
 design mockup. Covers all 8 core

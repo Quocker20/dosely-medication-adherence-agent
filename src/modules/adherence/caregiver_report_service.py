@@ -46,7 +46,7 @@ def build_report_body(interval_days: int, patient_name: str, stats: AdherenceSta
         f"• Đã uống: {stats.taken}\n"
         f"• Quên/Bỏ lỡ: {stats.missed}\n"
         f"• Tỷ lệ tuân thủ: {stats.rate:.1f}%\n\n"
-        f"Cảm ơn bạn đã đồng hành chăm sóc sức khỏe cùng Dosely."
+        f"Cảm ơn bạn đã đồng hành chăm sóc sức khỏe cùng RemindRx."
     )
 
 

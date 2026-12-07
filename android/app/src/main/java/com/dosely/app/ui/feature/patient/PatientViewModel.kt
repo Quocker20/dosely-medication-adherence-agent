@@ -256,7 +256,7 @@ class PatientViewModel @Inject constructor(
                     updateForSession(revision) {
                         it.copy(
                             isLoading = false,
-                            error = error.toVietnameseUiMessage("Không thể tải dữ liệu Dosely lúc này."),
+                            error = error.toVietnameseUiMessage("Không thể tải dữ liệu RemindRx lúc này."),
                         )
                     }
                 }

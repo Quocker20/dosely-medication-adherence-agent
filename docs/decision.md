@@ -118,3 +118,4 @@ Each lane: a test agent writes failing tests first, then an impl agent; lanes ru
 - L2-D05: Classify calls run via `asyncio.gather` under a semaphore (`adherence_review_llm_concurrency`, default 5); persistence stays sequential per patient.
 - L2-D06: A patient missing from the roster (no profile) is still reviewed; only a roster entry with status other than ACTIVE is skipped.
 - L2-D07: PATIENT gets `llm_reasoning: null` in `AdherenceReviewQueryService`; the schema field is kept (B08).
+- R-D01: product name shown to users and in docs is RemindRx. Identifiers stay `dosely` (package id, storage keys, DB, domain, Firebase project, containers, APK file name, Telegram bot username) so installs, sessions and deployments keep working. The O-18 line in audit-decisions.md is left as the historical record.

@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Dosely"
+rootProject.name = "RemindRx"
 include(":app")

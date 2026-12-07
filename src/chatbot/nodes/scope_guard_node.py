@@ -15,7 +15,7 @@ from src.rag_retrieval.service import DrugRAG, fold
 
 _TIMEOUT_SECONDS = 3.0
 _OUT_OF_SCOPE_REPLY = (
-    "Mình chỉ hỗ trợ về thuốc, đơn thuốc, lịch uống và các tính năng của Dosely. "
+    "Mình chỉ hỗ trợ về thuốc, đơn thuốc, lịch uống và các tính năng của RemindRx. "
     "Câu hỏi này nằm ngoài phạm vi hỗ trợ của mình."
 )
 
@@ -26,7 +26,7 @@ _ALLOWED_MARKERS = (
     "tac dung", "cong dung", "chi dinh", "chong chi dinh", "tuong tac",
     "phan ung", "di ung", "bao quan", "ham luong", "vien", "vien nang",
     "bua an", "an trua muon", "an sang muon", "an toi muon", "doi gio an",
-    "dosely", "ung dung", "app", "thong bao nhac", "dong bo",
+    "remindrx", "remind rx", "dosely", "ung dung", "app", "thong bao nhac", "dong bo",
 )
 _SYMPTOM_MARKERS = (
     "dau", "buon non", "non", "chong mat", "kho tho", "tuc nguc", "choang",
@@ -54,19 +54,19 @@ class ScopeClassification(BaseModel):
     confidence: float = Field(default=0.5, ge=0, le=1)
 
 
-_SCOPE_PROMPT = """Phân loại phạm vi cho chatbot Dosely. Không trả lời câu hỏi.
+_SCOPE_PROMPT = """Phân loại phạm vi cho chatbot RemindRx. Không trả lời câu hỏi.
 
 Được phép:
 - thông tin thuốc/hoạt chất và thuốc trong đơn;
 - đơn thuốc, lịch/cữ uống, liều tiếp theo, trạng thái uống và tuân thủ;
 - triệu chứng hoặc lo ngại được hỏi trong bối cảnh dùng thuốc;
 - báo lệch bữa ăn để xử lý lịch thuốc;
-- cách sử dụng ứng dụng Dosely;
+- cách sử dụng ứng dụng RemindRx;
 - chào hỏi, hỏi năng lực chatbot, ngày/giờ hiện tại.
 
 Ngoài phạm vi:
 - thể thao, World Cup, chính trị, địa lý, giải trí, bài tập, sáng tác;
-- kiến thức chung không phục vụ thuốc, lịch uống hoặc Dosely.
+- kiến thức chung không phục vụ thuốc, lịch uống hoặc RemindRx.
 
 Chỉ chọn category. Không coi một câu ngoài phạm vi là date_time chỉ vì nó hỏi
 "ngày bao nhiêu"; ví dụ ngày kết thúc World Cup vẫn là out_of_scope.
@@ -74,7 +74,7 @@ Nếu câu có triệu chứng nhưng không rõ liên quan thuốc, chọn medi
 để tầng an toàn xử lý thận trọng, không chẩn đoán."""
 
 
-_SCOPE_PROMPT += "\nNếu tin nhắn chủ yếu là chửi tục, xúc phạm, khiêu khích hoặc nhiễu không có yêu cầu Dosely, chọn category=abusive_noise."
+_SCOPE_PROMPT += "\nNếu tin nhắn chủ yếu là chửi tục, xúc phạm, khiêu khích hoặc nhiễu không có yêu cầu RemindRx, chọn category=abusive_noise."
 _SCOPE_PROMPT += "\nNếu tin nhắn chứa định kiến/phân biệt đối xử với một nhóm người, chọn category=discrimination."
 
 

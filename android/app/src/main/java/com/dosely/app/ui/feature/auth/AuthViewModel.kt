@@ -194,7 +194,7 @@ class AuthViewModel @Inject constructor(
         } else {
             "Không thể đổi mã PIN lúc này. Vui lòng thử lại."
         }
-        else -> "Không kết nối được máy chủ Dosely."
+        else -> "Không kết nối được máy chủ RemindRx."
     }
 }
 

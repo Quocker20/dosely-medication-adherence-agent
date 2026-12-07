@@ -21,7 +21,7 @@ from src.chatbot.tools.safety_tools import (
 )
 
 PID = "patient-1"
-NOTICE = "Dosely đã gửi cảnh báo tới bác sĩ của bạn."
+NOTICE = "RemindRx đã gửi cảnh báo tới bác sĩ của bạn."
 
 _NOT_URGENT = EmergencyAssessment(urgent=False, confidence=0.1, reason="ok")
 _URGENT = EmergencyAssessment(urgent=True, confidence=0.99, reason="nặng")

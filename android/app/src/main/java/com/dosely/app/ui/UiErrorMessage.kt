@@ -18,7 +18,7 @@ fun Throwable.toVietnameseUiMessage(fallback: String): String {
         rawMessage.contains("timeout", ignoreCase = true)
 
     return if (isConnectionError) {
-        "Không thể kết nối đến máy chủ Dosely. Vui lòng kiểm tra kết nối mạng và thử lại sau."
+        "Không thể kết nối đến máy chủ RemindRx. Vui lòng kiểm tra kết nối mạng và thử lại sau."
     } else {
         fallback
     }

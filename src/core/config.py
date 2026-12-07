@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     )
 
     # App Config
-    app_name: str = "Dosely API"
+    app_name: str = "RemindRx API"
     app_env: Literal["development", "production", "test"] = "development"
     app_port: int = Field(default=8000, ge=1, le=65535)
     app_host: str = "0.0.0.0"
@@ -121,7 +121,7 @@ class Settings(BaseSettings):
     # Password Security
     password_pepper: str = Field(min_length=32)
 
-    # Dosely — luật lâm sàng chạy bằng code xác định (không phải LLM).
+    # RemindRx — luật lâm sàng chạy bằng code xác định (không phải LLM).
     # Xem docs/Dosely_Tong_Hop_Tai_Lieu.md mục 7.2 "Guardrails bắt buộc".
     max_frequency_per_day: int = Field(default=4, ge=1, le=12)
     max_treatment_days: int = Field(default=180, ge=1, le=3650)

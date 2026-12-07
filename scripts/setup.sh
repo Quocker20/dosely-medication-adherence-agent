@@ -1,9 +1,9 @@
 #!/bin/bash
-# Setup script cho Dosely
+# Setup script cho RemindRx
 
 set -e
 
-echo "=== Dosely Setup ==="
+echo "=== RemindRx Setup ==="
 
 # Check Python version
 python3 -c "import sys; assert sys.version_info >= (3, 11), 'Python 3.11+ required'"

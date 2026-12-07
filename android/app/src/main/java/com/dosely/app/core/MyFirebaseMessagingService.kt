@@ -67,7 +67,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             "Nhắc nhở uống thuốc",
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "Thông báo nhắc nhở lịch uống thuốc từ Dosely"
+            description = "Thông báo nhắc nhở lịch uống thuốc từ RemindRx"
             enableVibration(true)
         }
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -1,4 +1,4 @@
-# Architecture Document — Dosely (VMEC-04)
+# Architecture Document — RemindRx (VMEC-04)
 
 > Tài liệu này mô tả kiến trúc **thật** của code hiện có trong repo, đối chiếu
 > với kiến trúc **mục tiêu** đã chốt ở giai đoạn thiết kế (nguồn: tài liệu thiết kế ban đầu của dự án).
@@ -12,7 +12,7 @@
 
 ## System Overview
 
-Dosely là hệ thống nhắc thuốc & theo dõi tuân thủ điều trị cho bệnh nhân mạn
+RemindRx là hệ thống nhắc thuốc & theo dõi tuân thủ điều trị cho bệnh nhân mạn
 tính, mô hình **modular monolith**: một FastAPI backend (`src/`, tổ chức theo
 vertical-slice module trong `src/modules/*`) phục vụ hai client — **Web Portal**
 (`web/`, React + Vite, 3 khu vực theo role: doctor/patient/admin trong cùng 1

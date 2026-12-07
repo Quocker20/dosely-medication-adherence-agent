@@ -1,4 +1,4 @@
-# 💊 Dosely — Medication Adherence AI Platform
+# 💊 RemindRx — Medication Adherence AI Platform
 
 > **One-sentence Summary:** A multi-agent AI system that empowers chronic patients to adhere to medication schedules and enables real-time treatment safety monitoring under Human-in-the-loop (doctor) oversight.
 
@@ -42,7 +42,7 @@ Outpatients with chronic conditions (hypertension, diabetes, cardiovascular dise
 - **Lack of Doctor-Caregiver Visibility:** Clinicians lack objective visibility into patient adherence between scheduled appointments, while family caregivers lack reliable remote monitoring tools.
 
 ### Solution
-**Dosely** bridges this gap with an integrated dual-agent AI architecture spanning mobile and web portals:
+**RemindRx** bridges this gap with an integrated dual-agent AI architecture spanning mobile and web portals:
 - 🗣 **Multi-modal Chat Agent:** Natural Vietnamese voice and text dialogue (`/chat`, `/chat/voice`), answering drug interaction questions and explaining prescriptions using a RAG knowledge base indexed from the Vietnam National Drug Formulary.
 - ⏰ **Personalized Schedule Planning Agent:** Intelligently translates medical prescriptions into personalized intake schedules aligned with the patient's biological daily routine (waking time, meals, bedtime).
 - 🛡 **Deterministic Safety & Guardrail Engine:** Strictly blocks unauthorized dose alterations or medication discontinuation requests via chat. Enforces Human-in-the-Loop (doctor approval) prior to persisting schedule changes.
@@ -63,7 +63,7 @@ Outpatients with chronic conditions (hypertension, diabetes, cardiovascular dise
 
 ## 🧠 AI Agent & System Architecture
 
-Dosely follows a **Modular Monolith** architecture combined with **Dual LangGraph Agents** guarded by **Strict Deterministic Code Validators**:
+RemindRx follows a **Modular Monolith** architecture combined with **Dual LangGraph Agents** guarded by **Strict Deterministic Code Validators**:
 
 ```mermaid
 graph TB
@@ -359,8 +359,8 @@ dosely-medication-adherence-agent/
 - [x] **Architecture Diagram:** Detailed system and agent flow in [ARCHITECTURE.md](ARCHITECTURE.md).
 - [x] **API Specification:** Documented in [docs/api-contract.md](docs/api-contract.md) and [docs/api-reference.md](docs/api-reference.md).
 - [x] **AI Evaluation Suite:** Test cases and benchmark scripts in `eval/`.
-- [x] **Demonstration Video:** Available via [Google Drive (Dosely Demo Video)](https://drive.google.com/file/d/1TgBhlN7OH6psTQeFFrCcQ9398X4Dea4i/view?usp=sharing).
-- [x] **Pitch Deck & Presentation:** Available online via [Google Slides (Dosely Pitch Deck)](https://docs.google.com/presentation/d/15ktC7J-78AhfC5JhMdvT11pFVXYros2Z3ioBOv5dU3E/edit?usp=sharing).
+- [x] **Demonstration Video:** Available via [Google Drive (RemindRx Demo Video)](https://drive.google.com/file/d/1TgBhlN7OH6psTQeFFrCcQ9398X4Dea4i/view?usp=sharing).
+- [x] **Pitch Deck & Presentation:** Available online via [Google Slides (RemindRx Pitch Deck)](https://docs.google.com/presentation/d/15ktC7J-78AhfC5JhMdvT11pFVXYros2Z3ioBOv5dU3E/edit?usp=sharing).
 
 ---
 
@@ -369,10 +369,10 @@ dosely-medication-adherence-agent/
 I would like to express our deepest gratitude to:
 - **The Program Organizing Committee** and mentor **Mr. Văn Hữu Quốc** for creating a meaningful academic platform, providing dedicated mentorship, and giving attentive guidance and direction throughout the project lifecycle, and **The Panel of Judges** for taking the time to listen to the team's presentation.
 - In addition, the team would like to express our sincere thanks to **Viện Dưỡng lão Diên Hồng (Cơ sở 6)** and **Mr. Nguyễn Quốc Huy** for providing valuable information, surveys, and professional medical support for the project.
-- Special thanks to **[HaXuanSon](https://github.com/sonbipayacctu10namtrcc)** for building the foundation of this project together — the base that Dosely is now being refactored and improved on.
+- Special thanks to **[HaXuanSon](https://github.com/sonbipayacctu10namtrcc)** for building the foundation of this project together — the base that RemindRx is now being refactored and improved on.
 
 ---
 
 ## 📄 License
 
-Distributed under the **MIT License** — Copyright © 2026 **Dosely Team**.
+Distributed under the **MIT License** — Copyright © 2026 **RemindRx Team**.

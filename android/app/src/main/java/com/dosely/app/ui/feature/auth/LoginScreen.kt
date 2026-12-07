@@ -87,7 +87,7 @@ fun LoginScreen(
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Dosely", style = MaterialTheme.typography.headlineMedium)
+            Text("RemindRx", style = MaterialTheme.typography.headlineMedium)
             Text("Bạn uống thuốc, chúng tôi nhắc giờ", style = MaterialTheme.typography.bodyMedium, color = extras.inkMuted)
         }
 

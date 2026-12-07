@@ -57,7 +57,7 @@ def create_app(settings: Settings) -> FastAPI:
     production = settings.app_env == "production"
     app = FastAPI(
         title=settings.app_name,
-        description="Dosely Medication Adherence Core API",
+        description="RemindRx Medication Adherence Core API",
         version="1.0.0",
         lifespan=lifespan,
         # SEC-14: no public API schema/Swagger in production.

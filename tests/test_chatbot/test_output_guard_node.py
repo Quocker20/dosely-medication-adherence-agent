@@ -30,7 +30,7 @@ async def test_output_guard_allows_deterministic_schedule_answer():
 
 
 _RG = "src.chatbot.nodes.output_guard_node.generate_refusal"
-_NOTICE = "Dosely đã gửi cảnh báo tới bác sĩ của bạn."
+_NOTICE = "RemindRx đã gửi cảnh báo tới bác sĩ của bạn."
 
 
 def _escalated_state(**extra):

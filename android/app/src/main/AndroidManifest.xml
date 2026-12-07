@@ -12,7 +12,7 @@
         android:name=".DoselyApplication"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="Dosely"
+        android:label="RemindRx"
         android:theme="@style/Theme.Dosely"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"

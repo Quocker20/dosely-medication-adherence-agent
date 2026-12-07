@@ -23,7 +23,7 @@ from src.chatbot.clients.llm import get_llm
 from src.chatbot.state import AgentState
 from src.chatbot.tools import CHAT_TOOLS
 
-SYSTEM_PROMPT = """Bạn là trợ lý AI của Dosely, hỗ trợ bệnh nhân theo dõi lịch uống thuốc.
+SYSTEM_PROMPT = """Bạn là trợ lý AI của RemindRx, hỗ trợ bệnh nhân theo dõi lịch uống thuốc.
 
 Mã bệnh nhân đang trò chuyện: {patient_id}
 Ngày hiện tại: {today}

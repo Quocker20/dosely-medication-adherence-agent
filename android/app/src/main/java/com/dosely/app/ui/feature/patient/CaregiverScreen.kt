@@ -253,7 +253,7 @@ fun CaregiverScreen(
                                                 action = Intent.ACTION_SEND
                                                 putExtra(
                                                     Intent.EXTRA_TEXT,
-                                                    "Hãy tham gia làm người giám hộ chăm sóc sức khỏe của tôi trên Dosely qua link: $deepLink",
+                                                    "Hãy tham gia làm người giám hộ chăm sóc sức khỏe của tôi trên RemindRx qua link: $deepLink",
                                                 )
                                                 type = "text/plain"
                                             }

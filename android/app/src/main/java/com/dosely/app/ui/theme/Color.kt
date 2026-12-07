@@ -2,7 +2,7 @@ package com.dosely.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Dosely light palette. The darker primary is used for filled controls so
+// RemindRx light palette. The darker primary is used for filled controls so
 // white labels remain legible; BrandBlue carries the requested bright accent.
 val LightBrandBlue = Color(0xFF1A8EFD)
 val LightPrimary = Color(0xFF1769AA)

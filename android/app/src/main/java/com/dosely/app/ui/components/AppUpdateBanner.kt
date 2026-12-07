@@ -46,7 +46,7 @@ fun AppUpdateBanner(
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Có bản cập nhật Dosely",
+                text = "Có bản cập nhật RemindRx",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge,
             )

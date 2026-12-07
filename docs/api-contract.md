@@ -1,4 +1,4 @@
-# Dosely - API CONTRACT DOCUMENTATION (API-CONTRACT.MD)
+# RemindRx - API CONTRACT DOCUMENTATION (API-CONTRACT.MD)
 ## Core Communication Interface Between Frontend & Backend
 
 ---

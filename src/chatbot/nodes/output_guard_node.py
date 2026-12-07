@@ -12,10 +12,10 @@ from src.chatbot.state import AgentState
 
 _SAFE_FALLBACK = (
     "Mình chưa thể cung cấp câu trả lời này một cách an toàn. Vui lòng kiểm tra "
-    "trực tiếp đơn/lịch trên Dosely hoặc hỏi bác sĩ, dược sĩ."
+    "trực tiếp đơn/lịch trên RemindRx hoặc hỏi bác sĩ, dược sĩ."
 )
 
-_ALERT_NOTICE = "Dosely đã gửi cảnh báo tới bác sĩ của bạn."
+_ALERT_NOTICE = "RemindRx đã gửi cảnh báo tới bác sĩ của bạn."
 
 
 def _with_alert_notice(state: AgentState, answer: str) -> str:

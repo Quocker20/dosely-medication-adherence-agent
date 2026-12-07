@@ -1,4 +1,4 @@
-# Dosely Chatbot Full Evaluation
+# RemindRx Chatbot Full Evaluation
 
 - Passed: **106/106**
 - Pass rate: **100.00%**

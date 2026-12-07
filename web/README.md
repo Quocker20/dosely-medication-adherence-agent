@@ -1,4 +1,4 @@
-# Dosely — Portal Bác sĩ (frontend)
+# RemindRx — Portal Bác sĩ (frontend)
 
 React + Vite + TypeScript. Hai màn chính theo FR-1.1 (kê đơn điện tử) và FR-1.2
 (dashboard tuân thủ & cảnh báo), cộng màn Red Alert của FR-4.2.

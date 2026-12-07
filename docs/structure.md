@@ -1,6 +1,6 @@
-# Dosely — Backend Architecture & Project Structure Guide
+# RemindRx — Backend Architecture & Project Structure Guide
 
-This document defines the modular domain-driven architecture for the **Dosely** medication adherence platform backend.
+This document defines the modular domain-driven architecture for the **RemindRx** medication adherence platform backend.
 
 ---
 

@@ -1,6 +1,6 @@
 # Graded Adherence Response
 
-**Dosely · Feature proposal · Awaiting approval**
+**RemindRx · Feature proposal · Awaiting approval**
 
 Today the platform has one way to react when a patient stops taking their
 medication: page a doctor. This proposal adds the steps in between — and uses
